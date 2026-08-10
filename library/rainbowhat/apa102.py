@@ -15,7 +15,7 @@ CS = 8
 NUM_PIXELS = 7
 BRIGHTNESS = 7
 
-pixels = [[0, 0, 0, BRIGHTNESS]] * NUM_PIXELS
+pixels = [[0, 0, 0, BRIGHTNESS] for _ in range(NUM_PIXELS)]
 
 _gpio_setup = False
 _clear_on_exit = True
@@ -130,13 +130,15 @@ def set_pixel(x, r, g, b, brightness=None):
     :param brightness: Brightness: 0.0 to 1.0 (default around 0.2)
 
     """
-    if x >= NUM_PIXELS:
+    if x < 0 or x >= NUM_PIXELS:
         raise ValueError("Invalid pixel index {}, should be (0-{})".format(
             x, NUM_PIXELS - 1))
 
     if brightness is None:
         brightness = pixels[x][3]
     else:
+        if brightness < 0 or brightness > 1:
+            raise ValueError("Brightness should be between 0.0 and 1.0")
         brightness = int(31.0 * brightness) & 0b11111
 
     pixels[x] = [int(r) & 0xff, int(g) & 0xff, int(b) & 0xff, brightness]
