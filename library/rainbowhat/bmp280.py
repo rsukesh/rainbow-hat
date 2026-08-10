@@ -179,6 +179,11 @@ class bmp280(object):
                 self.dig_P8 = self._read_signed_word(REGISTER_DIG_P8)
                 self.dig_P9 = self._read_signed_word(REGISTER_DIG_P9)
 
+                if self.dig_P1 == 0:
+                    # dig_P1 divides the pressure calculation, so a zero here
+                    # means the calibration data could not be read correctly.
+                    raise IOError("Invalid calibration data read from bmp280 on address {:x}".format(self.addr))
+
             else:
                 raise IOError("bmp280 not found on address {:x}".format(self.addr))
 

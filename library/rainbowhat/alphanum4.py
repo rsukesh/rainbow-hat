@@ -141,8 +141,7 @@ class AlphaNum4(HT16K33.HT16K33):
 
         """
         if pos < 0 or pos > 3:
-            # Ignore out of bounds digits.
-            return
+            raise ValueError('Position must be a value of 0 to 3.')
         # Set the digit bitmask value at the appropriate position.
         # Also set bit 7 (decimal point) if decimal is True.
         self.buffer[pos * 2] = bitmask & 0xFF
@@ -156,8 +155,7 @@ class AlphaNum4(HT16K33.HT16K33):
 
         """
         if pos < 0 or pos > 3:
-            # Ignore out of bounds digits.
-            return
+            raise ValueError('Position must be a value of 0 to 3.')
         # Set bit 14 (decimal point) based on provided value.
         if decimal:
             self.buffer[pos * 2 + 1] |= (1 << 6)
@@ -181,6 +179,8 @@ class AlphaNum4(HT16K33.HT16K33):
         Characters in the string should be any ASCII value 32 to 127 (printable ASCII).
 
         """
+        if len(value) > 4:
+            raise ValueError('Value must be 4 characters or fewer, got {} characters.'.format(len(value)))
         # Calculcate starting position of digits based on justification.
         pos = (4 - len(value)) if justify_right else 0
         # Go through each character and print it on the display.
@@ -205,6 +205,8 @@ class AlphaNum4(HT16K33.HT16K33):
         # Go through each character and print it on the display.
         for i, ch in enumerate(value):
             if ch == '.':
+                if pos == 0:
+                    raise ValueError('A decimal point must follow a digit.')
                 # Print decimal points on the previous digit.
                 self.set_decimal(pos - 1, True)
             else:
@@ -219,6 +221,8 @@ class AlphaNum4(HT16K33.HT16K33):
 
         """
         decimal_digits = 4 - len(str(int(value)))
+        if decimal_digits < 0:
+            raise ValueError('Value {} is too large to display in 4 digits.'.format(value))
         format_string = '{{0:0.{0}F}}'.format(decimal_digits)
         self.print_number_str(format_string.format(value), justify_right)
 
@@ -229,8 +233,7 @@ class AlphaNum4(HT16K33.HT16K33):
 
         """
         if value < 0 or value > 0xFFFF:
-            # Ignore out of range values.
-            return
+            raise ValueError('Value must be in the range 0 to 0xFFFF.')
         self.print_str('{0:X}'.format(value), justify_right)
 
     def show(self):

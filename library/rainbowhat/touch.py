@@ -1,4 +1,7 @@
 """Rainbow HAT GPIO Touch Driver."""
+import inspect
+import logging
+
 try:
     import RPi.GPIO as GPIO
 except ImportError:
@@ -6,12 +9,44 @@ except ImportError:
 Install with: sudo pip install RPi.GPIO""")
 
 
+log = logging.getLogger(__name__)
+
 PIN_A = 21
 PIN_B = 20
 PIN_C = 16
 
 GPIO.setmode(GPIO.BCM)
 GPIO.setwarnings(False)
+
+
+def _accepts_pin_argument(handler):
+    """Return True if handler can be called with both an index and a pin.
+
+    Handlers are allowed to accept either just the button index, or the
+    button index plus the GPIO pin number.
+
+    """
+    try:
+        if hasattr(inspect, 'signature'):
+            parameters = inspect.signature(handler).parameters.values()
+            positional = [
+                parameter for parameter in parameters
+                if parameter.kind in (parameter.POSITIONAL_ONLY, parameter.POSITIONAL_OR_KEYWORD)
+            ]
+            if any(parameter.kind == parameter.VAR_POSITIONAL for parameter in parameters):
+                return True
+        else:  # Python 2
+            argspec = inspect.getargspec(handler)
+            if argspec.varargs is not None:
+                return True
+            positional = argspec.args
+            if inspect.ismethod(handler):
+                positional = positional[1:]
+
+        return len(positional) > 1
+    except (TypeError, ValueError):
+        # Builtins and other objects without an introspectable signature.
+        return True
 
 
 class Button(object):
@@ -36,20 +71,29 @@ class Button(object):
         GPIO.add_event_detect(self._gpio_pin, GPIO.BOTH, bouncetime=1, callback=self._handle_button)
         self._is_setup = True
 
+    def _call_handler(self, handler):
+        """Call a bound handler, logging any exception it raises.
+
+        RPi.GPIO runs callbacks in its own thread and discards exceptions,
+        so they are logged here to avoid failures passing unnoticed.
+
+        """
+        try:
+            if _accepts_pin_argument(handler):
+                handler(self._index, self._gpio_pin)
+            else:
+                handler(self._index)
+        except Exception:
+            log.exception("Unhandled exception in touch handler for button %s", self._index)
+
     def _handle_button(self, pin):
         self.pressed = GPIO.input(pin) != GPIO.HIGH
 
         if self.pressed and callable(self._on_press_handler):
-            try:
-                self._on_press_handler(self._index, self._gpio_pin)
-            except TypeError:
-                self._on_press_handler(self._index)
+            self._call_handler(self._on_press_handler)
 
-        elif callable(self._on_release_handler):
-            try:
-                self._on_release_handler(self._index, self._gpio_pin)
-            except TypeError:
-                self._on_release_handler(self._index)
+        elif not self.pressed and callable(self._on_release_handler):
+            self._call_handler(self._on_release_handler)
 
     def press(self, handler=None):
         """Bind a function to handle touch press."""

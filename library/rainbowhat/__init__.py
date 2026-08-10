@@ -9,28 +9,30 @@ from .lights import Lights
 from . import buzzer
 from sys import version_info
 
+_PACKAGE_PREFIX = 'python-' if version_info[0] < 3 else 'python3-'
+
+
+def _missing_dependency(name):
+    package = _PACKAGE_PREFIX + name
+    return ImportError("This library requires {}\nInstall with: sudo apt-get install {}".format(package, package))
+
+
 try:
     import smbus
 except ImportError:
-    if version_info[0] < 3:
-        raise ImportError("This library requires python-smbus\nInstall with: sudo apt-get install python-smbus")
-    elif version_info[0] == 3:
-        raise ImportError("This library requires python3-smbus\nInstall with: sudo apt-get install python3-smbus")
+    raise _missing_dependency('smbus')
 
 try:
     import RPi.GPIO as GPIO
 except ImportError:
-    if version_info[0] < 3:
-        raise ImportError("This library requires python-rpi.gpio\nInstall with: sudo apt-get install python-rpi.gpio")
-    elif version_info[0] == 3:
-        raise ImportError("This library requires python3-rpi.gpio\nInstall with: sudo apt-get install python3-rpi.gpio")
+    raise _missing_dependency('rpi.gpio')
 
-bus = None
+_bus_id = 1 if GPIO.RPI_REVISION in (2, 3) else 0
 
-if GPIO.RPI_REVISION == 2 or GPIO.RPI_REVISION == 3:
-    bus = smbus.SMBus(1)
-else:
-    bus = smbus.SMBus(0)
+try:
+    bus = smbus.SMBus(_bus_id)
+except IOError as e:
+    raise IOError("Could not open i2c bus {}: {}\nCheck that i2c is enabled with: sudo raspi-config".format(_bus_id, e))
 
 display = AlphaNum4(i2c=bus)
 touch = Buttons

@@ -49,13 +49,13 @@ def note(frequency, duration=1.0):
     """
     global _timeout
 
-    setup()
-
     if frequency <= 0:
         raise ValueError("Frequency must be > 0")
 
     if duration is not None and duration <= 0:
         raise ValueError("Duration must be > 0")
+
+    setup()
 
     clear_timeout()
 

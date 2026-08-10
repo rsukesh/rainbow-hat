@@ -24,8 +24,14 @@ def hex_to_rgb(col_hex):
 
 
 while True:
-    r = requests.get("http://api.thingspeak.com/channels/1417/field/2/last.json", timeout=2)
-    r, g, b = hex_to_rgb(r.json()["field2"])
+    try:
+        response = requests.get("http://api.thingspeak.com/channels/1417/field/2/last.json", timeout=2)
+        response.raise_for_status()
+        r, g, b = hex_to_rgb(response.json()["field2"])
+    except (requests.RequestException, ValueError, KeyError) as e:
+        print("Could not fetch the current CheerLights colour: {}".format(e))
+        time.sleep(5)
+        continue
 
     for i in range(blinkt.NUM_PIXELS):
         blinkt.set_pixel(i, r, g, b)
