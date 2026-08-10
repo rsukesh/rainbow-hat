@@ -46,7 +46,7 @@ setup(
     long_description= open('README.rst').read() + "\n" + open('CHANGELOG.txt').read(),
     license         = 'MIT',
     keywords        = 'Raspberry Pi IoT Weather Display',
-    url             = 'http://www.pimoroni.com',
+    url             = 'https://www.pimoroni.com',
     classifiers     = classifiers,
     py_modules      = [],
     packages        = ['rainbowhat'],
