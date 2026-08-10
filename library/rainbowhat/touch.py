@@ -1,17 +1,12 @@
 """Rainbow HAT GPIO Touch Driver."""
-try:
-    import RPi.GPIO as GPIO
-except ImportError:
-    raise ImportError("""This library requires the RPi.GPIO module.
-Install with: sudo pip install RPi.GPIO""")
+from ._gpio import GPIO, bind_handler, setup_mode
 
 
 PIN_A = 21
 PIN_B = 20
 PIN_C = 16
 
-GPIO.setmode(GPIO.BCM)
-GPIO.setwarnings(False)
+setup_mode()
 
 
 class Button(object):
@@ -55,25 +50,19 @@ class Button(object):
         """Bind a function to handle touch press."""
         self.setup()
 
-        if handler is None:
-            def decorate(handler):
-                self._on_press_handler = handler
+        def set_handler(handler):
+            self._on_press_handler = handler
 
-            return decorate
-
-        self._on_press_handler = handler
+        return bind_handler(set_handler, handler)
 
     def release(self, handler=None):
         """Bind a funciton to handle touch release."""
         self.setup()
 
-        if handler is None:
-            def decorate(handler):
-                self._on_release_handler = handler
+        def set_handler(handler):
+            self._on_release_handler = handler
 
-            return decorate
-
-        self._on_release_handler = handler
+        return bind_handler(set_handler, handler)
 
 
 class Buttons(object):
@@ -90,31 +79,19 @@ class Buttons(object):
 
     def press(self, handler=None):
         """Bind a function to handle touch press."""
-        if handler is None:
-            def decorate(handler):
-                self.A.press(handler)
-                self.B.press(handler)
-                self.C.press(handler)
+        def set_handler(handler):
+            for button in self._all:
+                button.press(handler)
 
-            return decorate
-
-        self.A.press(handler)
-        self.B.press(handler)
-        self.C.press(handler)
+        return bind_handler(set_handler, handler)
 
     def release(self, handler=None):
         """Bind a function to handle touch release."""
-        if handler is None:
-            def decorate(handler):
-                self.A.release(handler)
-                self.B.release(handler)
-                self.C.release(handler)
+        def set_handler(handler):
+            for button in self._all:
+                button.release(handler)
 
-            return decorate
-
-        self.A.release(handler)
-        self.B.release(handler)
-        self.C.release(handler)
+        return bind_handler(set_handler, handler)
 
 
 Buttons = Buttons()

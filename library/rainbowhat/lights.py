@@ -1,17 +1,12 @@
 """Rainbow HAT GPIO Lights Driver."""
-try:
-    import RPi.GPIO as GPIO
-except ImportError:
-    raise ImportError("""This library requires the RPi.GPIO module.
-Install with: sudo pip install RPi.GPIO""")
+from ._gpio import GPIO, setup_mode
 
 
 RED = 6
 GREEN = 19
 BLUE = 26
 
-GPIO.setmode(GPIO.BCM)
-GPIO.setwarnings(False)
+setup_mode()
 
 
 class Light(object):
@@ -68,9 +63,7 @@ class Lights(object):
         :param value: Either True or False for on/off.
 
         """
-        self.red.write(value > 0)
-        self.green.write(value > 0)
-        self.blue.write(value > 0)
+        self.rgb(value, value, value)
 
     def rgb(self, r, g, b):
         """Set the LEDs by colour.

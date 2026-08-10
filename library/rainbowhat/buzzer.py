@@ -1,11 +1,7 @@
 """Rainbow HAT Piezo Buzzer."""
 from threading import Timer
 
-try:
-    import RPi.GPIO as GPIO
-except ImportError:
-    raise ImportError("""This library requires the RPi.GPIO module.
-Install with: sudo pip install RPi.GPIO""")
+from ._gpio import GPIO, setup_mode
 
 
 BUZZER = 13
@@ -24,8 +20,7 @@ def setup():
     if _is_setup:
         return
 
-    GPIO.setmode(GPIO.BCM)
-    GPIO.setwarnings(False)
+    setup_mode()
     GPIO.setup(BUZZER, GPIO.OUT)
 
     # Set up the PWM and then set the pin to input

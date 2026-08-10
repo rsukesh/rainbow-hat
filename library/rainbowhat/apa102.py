@@ -2,11 +2,7 @@
 import atexit
 import time
 
-try:
-    import RPi.GPIO as GPIO
-except ImportError:
-    raise ImportError("""This library requires the RPi.GPIO module.
-Install with: sudo pip install RPi.GPIO""")
+from ._gpio import GPIO, setup_mode
 
 
 DAT = 10
@@ -47,35 +43,35 @@ def clear():
         pixels[x][0:3] = [0, 0, 0]
 
 
+def _clock_pulse():
+    GPIO.output(CLK, 1)
+    time.sleep(_sleep_time)
+    GPIO.output(CLK, 0)
+    time.sleep(_sleep_time)
+
+
 def _write_byte(byte):
     for x in range(8):
         GPIO.output(DAT, byte & 0b10000000)
-        GPIO.output(CLK, 1)
-        time.sleep(_sleep_time)
+        _clock_pulse()
         byte <<= 1
-        GPIO.output(CLK, 0)
-        time.sleep(_sleep_time)
+
+
+def _write_frame(pulses):
+    GPIO.output(DAT, 0)
+    for x in range(pulses):
+        _clock_pulse()
 
 
 # Emit exactly enough clock pulses to latch the small dark die APA102s
 # which are weird for some reason it takes 36 clocks, the other IC takes
 # just 4 (number of pixels/2)
 def _eof():
-    GPIO.output(DAT, 0)
-    for x in range(36):
-        GPIO.output(CLK, 1)
-        time.sleep(_sleep_time)
-        GPIO.output(CLK, 0)
-        time.sleep(_sleep_time)
+    _write_frame(36)
 
 
 def _sof():
-    GPIO.output(DAT, 0)
-    for x in range(32):
-        GPIO.output(CLK, 1)
-        time.sleep(_sleep_time)
-        GPIO.output(CLK, 0)
-        time.sleep(_sleep_time)
+    _write_frame(32)
 
 
 def show():
@@ -83,8 +79,7 @@ def show():
     global _gpio_setup
 
     if not _gpio_setup:
-        GPIO.setmode(GPIO.BCM)
-        GPIO.setwarnings(False)
+        setup_mode()
         GPIO.setup([DAT, CLK, CS], GPIO.OUT)
         _gpio_setup = True
 
