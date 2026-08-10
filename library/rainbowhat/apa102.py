@@ -1,5 +1,6 @@
 """Rainbow HAT APA102 Driver."""
 import atexit
+import logging
 import time
 
 try:
@@ -8,6 +9,8 @@ except ImportError:
     raise ImportError("""This library requires the RPi.GPIO module.
 Install with: sudo pip install RPi.GPIO""")
 
+
+log = logging.getLogger(__name__)
 
 DAT = 10
 CLK = 11
@@ -23,10 +26,16 @@ _sleep_time = 0
 
 
 def _exit():
-    if _clear_on_exit:
-        clear()
-        show()
-    GPIO.cleanup()
+    try:
+        if _clear_on_exit and _gpio_setup:
+            clear()
+            show()
+    except Exception:
+        # Raising here would only produce an unhelpful message from atexit,
+        # but the pins still need cleaning up.
+        log.exception("Failed to clear the APA102 pixels on exit")
+    finally:
+        GPIO.cleanup()
 
 
 def set_brightness(brightness):
@@ -130,7 +139,7 @@ def set_pixel(x, r, g, b, brightness=None):
     :param brightness: Brightness: 0.0 to 1.0 (default around 0.2)
 
     """
-    if x >= NUM_PIXELS:
+    if x < 0 or x >= NUM_PIXELS:
         raise ValueError("Invalid pixel index {}, should be (0-{})".format(
             x, NUM_PIXELS - 1))
 
